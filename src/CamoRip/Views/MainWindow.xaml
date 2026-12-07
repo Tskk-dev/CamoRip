@@ -16,13 +16,13 @@
       <ListViewItem Tag="camera"><StackPanel Orientation="Horizontal" Spacing="12"><SymbolIcon Symbol="Camera" /><TextBlock Text="Camera" /></StackPanel></ListViewItem>
       <ListViewItem Tag="adjustments"><StackPanel Orientation="Horizontal" Spacing="12"><SymbolIcon Symbol="Edit" /><TextBlock Text="Camera adjustments" /></StackPanel></ListViewItem>
       <ListViewItem Tag="preview"><StackPanel Orientation="Horizontal" Spacing="12"><SymbolIcon Symbol="View" /><TextBlock Text="Preview" /></StackPanel></ListViewItem>
+      <ListViewItem Tag="air"><StackPanel Orientation="Horizontal" Spacing="12"><SymbolIcon Symbol="TouchPointer" /><TextBlock Text="Chunithm AIR" /></StackPanel></ListViewItem>
+      <ListViewItem Tag="slider"><StackPanel Orientation="Horizontal" Spacing="12"><SymbolIcon Symbol="Keyboard" /><TextBlock Text="Android slider" /></StackPanel></ListViewItem>
       <ListViewItem Tag="settings"><StackPanel Orientation="Horizontal" Spacing="12"><SymbolIcon Symbol="Setting" /><TextBlock Text="Settings" /></StackPanel></ListViewItem>
-      <ListViewItem Tag="air"><TextBlock Text="Chunithm AIR" /></ListViewItem>
-      <ListViewItem Tag="slider"><TextBlock Text="Android slider" /></ListViewItem>
      </ListView>
     <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
      <StackPanel Margin="20,16,20,24" Spacing="16">
-      <TextBlock x:Name="ControlStatus" Text="Connect a compatible iPhone app" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" AutomationProperties.LiveSetting="Polite" />
+      <TextBlock x:Name="ControlStatus" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" AutomationProperties.LiveSetting="Polite" Visibility="Collapsed" />
       <StackPanel x:Name="CameraPage" Spacing="16">
        <TextBlock Text="Camera" Style="{ThemeResource SubtitleTextBlockStyle}" />
        <TextBlock x:Name="DeviceStatus" Text="Connect your iPhone over USB or Wi-Fi" TextWrapping="Wrap" />
@@ -30,19 +30,18 @@
        <Button x:Name="StreamButton" Content="Start video" Click="OnToggleStream" IsEnabled="False" HorizontalAlignment="Stretch" Style="{StaticResource AccentButtonStyle}" />
        <Button x:Name="SwitchCamera" Content="Switch camera" Click="OnSwitchCamera" IsEnabled="False" HorizontalAlignment="Stretch" />
        <ComboBox x:Name="CaptureMode" Header="Resolution and frame rate" SelectionChanged="OnCaptureMode" HorizontalAlignment="Stretch" IsEnabled="False" />
-       <TextBlock x:Name="CaptureModeHint" Text="Connect the updated iPhone app to choose a video mode." TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+       <TextBlock x:Name="CaptureModeHint" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Visibility="Collapsed" />
        <ComboBox x:Name="Quality" Header="Video quality" SelectionChanged="OnQualitySelection" HorizontalAlignment="Stretch" IsEnabled="False" />
        <NumberBox x:Name="CustomBitrate" Header="Custom bitrate (Mbps)" Minimum="1" Maximum="50" SmallChange="1" LargeChange="5" SpinButtonPlacementMode="Compact" Value="20" ValueChanged="OnCustomBitrate" Visibility="Collapsed" />
        <Button x:Name="ApplyQuality" Content="Apply quality" Click="OnApplyQuality" HorizontalAlignment="Stretch" IsEnabled="False" />
-       <TextBlock x:Name="QualityHint" Text="Balanced preserves the current bitrate. Higher bitrates may improve detail and increase bandwidth." TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+       <TextBlock x:Name="QualityHint" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Visibility="Collapsed" />
        <ToggleSwitch x:Name="Torch" Header="Torch" Toggled="OnTorch" IsEnabled="False" />
        <Slider x:Name="TorchLevel" Header="Torch brightness" Minimum="0.01" Maximum="1" StepFrequency="0.01" Value="0.5" ValueChanged="OnTorchLevel" IsEnabled="False" AutomationProperties.Name="Torch brightness" />
        <TextBlock x:Name="TorchValue" Text="50%" />
-       <TextBlock x:Name="VideoStatus" Text="1080p · 60 fps" TextWrapping="Wrap" />
+       <TextBlock x:Name="VideoStatus" TextWrapping="Wrap" />
       </StackPanel>
       <StackPanel x:Name="AdjustmentsPage" Spacing="12" Visibility="Collapsed">
        <TextBlock Text="Camera adjustments" Style="{ThemeResource SubtitleTextBlockStyle}" />
-       <TextBlock Text="Applied on your iPhone" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
        <ContentControl x:Name="Adjustments" IsEnabled="False" HorizontalContentAlignment="Stretch"><StackPanel Spacing="12">
         <Slider x:Name="ExposureBias" Header="Exposure compensation (EV)" Minimum="-2" Maximum="2" StepFrequency="0.1" ValueChanged="OnAdjustment" Tag="exposure_bias" AutomationProperties.Name="Exposure compensation in EV" />
         <ToggleSwitch x:Name="AutoExposure" Header="Automatic exposure" IsOn="True" Toggled="OnExposureMode" />
@@ -64,23 +63,23 @@
        <ToggleSwitch x:Name="FillPreview" Header="Fill preview" Toggled="OnPreviewOptions" />
        <ToggleSwitch x:Name="MirrorPreview" Header="Mirror preview" Toggled="OnPreviewOptions" />
        <Button Content="Fullscreen preview" Click="OnFullscreen" HorizontalAlignment="Stretch" />
-       <TextBlock Text="Preview settings only affect this window. Webcam output continues when the preview is hidden." TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+       <TextBlock Text="These settings change only this window. The webcam keeps running when the preview is off." TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
       </StackPanel>
       <StackPanel x:Name="AirPage" Spacing="16" Visibility="Collapsed">
        <TextBlock Text="Chunithm AIR" Style="{ThemeResource SubtitleTextBlockStyle}" />
-       <TextBlock x:Name="AirCaptureRate" Text="Actual capture: —" FontSize="20" FontWeight="SemiBold" />
-       <TextBlock x:Name="AirCaptureDetails" Text="Connect iPhone" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-       <TextBlock Text="Aim the iPhone at a plain background. Position your six zones, clear your hands, then calibrate. AIR mode sends inputs without encoding video." TextWrapping="Wrap" />
+       <TextBlock x:Name="AirCaptureRate" Style="{ThemeResource BodyStrongTextBlockStyle}" Visibility="Collapsed" />
+       <TextBlock x:Name="AirCaptureDetails" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Visibility="Collapsed" />
+       <TextBlock Text="Aim the iPhone at a plain background, place the six zones, keep your hands clear, then calibrate." TextWrapping="Wrap" />
        <ToggleSwitch x:Name="AirEnabled" Header="Send AIR inputs to Brokenithm" Toggled="onAirEnabled" IsEnabled="False" />
-       <ToggleSwitch x:Name="AirCalibrationPreview" Header="Live calibration preview on PC" IsOn="True" Toggled="onAirPreview" />
-       <TextBlock Text="Green zones detect your hand. Turn preview off for gameplay: AIR requests up to 720p240, depending on your camera. Keep hands clear while changing preview; the background recalibrates when capture changes." TextWrapping="Wrap" />
+       <ToggleSwitch x:Name="AirCalibrationPreview" Header="Calibration preview" IsOn="True" Toggled="onAirPreview" />
+       <TextBlock Text="Turn the preview off while playing so the iPhone captures at its highest frame rate. Changing it recalibrates the background, so keep your hands out of the zones." TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
        <NumberBox x:Name="AirThreshold" Header="Brightness threshold" Value="12" Minimum="1" Maximum="100" />
        <NumberBox x:Name="AirX" Header="Zone column (0 left, 1 right)" Value="0.5" Minimum="0" Maximum="1" SmallChange="0.05" />
        <NumberBox x:Name="AirY" Header="Zone group center (0 top, 1 bottom)" Value="0.5" Minimum="0" Maximum="1" SmallChange="0.05" />
        <NumberBox x:Name="AirSpan" Header="Zone group height" Value="0.65" Minimum="0.1" Maximum="0.9" SmallChange="0.05" />
        <NumberBox x:Name="AirWidth" Header="Zone width (% of image)" Value="20" Minimum="1" Maximum="100" SmallChange="5" IsEnabled="False" />
-       <Button x:Name="AirCalibrate" Content="Apply and recalibrate empty background" Click="onAirCalibrate" IsEnabled="False" HorizontalAlignment="Stretch" />
-       <TextBlock x:Name="AirStatus" Text="Install the AIR branch phone app, then connect over USB or Wi-Fi." TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+       <Button x:Name="AirCalibrate" Content="Apply and calibrate" Click="onAirCalibrate" IsEnabled="False" HorizontalAlignment="Stretch" />
+       <TextBlock x:Name="AirStatus" Text="AIR off" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
       </StackPanel>
       <StackPanel x:Name="SliderPage" Spacing="16" Visibility="Collapsed">
        <TextBlock Text="Android slider" Style="{ThemeResource SubtitleTextBlockStyle}" />
@@ -94,7 +93,7 @@
        <ComboBox x:Name="SliderDevices" Header="Android tablet" HorizontalAlignment="Stretch" />
        <Button Content="Find tablets" Click="onSliderScan" HorizontalAlignment="Stretch" />
        <Button Content="Connect over USB" Click="onSliderConnect" HorizontalAlignment="Stretch" Style="{StaticResource AccentButtonStyle}" />
-       <TextBlock x:Name="SliderStatus" Text="Off" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+       <TextBlock x:Name="SliderStatus" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
       </StackPanel>
       <StackPanel x:Name="SettingsPage" Spacing="16" Visibility="Collapsed">
        <TextBlock Text="Settings" Style="{ThemeResource SubtitleTextBlockStyle}" />
@@ -121,7 +120,7 @@
       <Button x:Name="FullscreenExit" Content="Exit fullscreen" Click="OnFullscreen" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="12" Visibility="Collapsed" />
      </Grid>
     </Border>
-    <TextBlock Grid.Row="1" x:Name="PerformanceStatus" Text="Ready when you are" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+    <TextBlock Grid.Row="1" x:Name="PerformanceStatus" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
     <Expander x:Name="ConnectionDetails" Grid.Row="2" Header="Connection details" HorizontalAlignment="Stretch">
      <StackPanel Spacing="8"><TextBlock x:Name="PerformanceDetails" TextWrapping="Wrap" /><TextBlock x:Name="Diagnostic" TextWrapping="Wrap" IsTextSelectionEnabled="True" /><TextBlock x:Name="CameraStatus" TextWrapping="Wrap" /><TextBlock x:Name="DecoderStatus" TextWrapping="Wrap" /></StackPanel>
     </Expander>
