@@ -8,8 +8,8 @@ namespace CamoRip.VirtualCamera;
 public sealed class VirtualCameraSession : IDisposable
 {
     private readonly object _sync = new();
-    private SharedMemoryBridge _bridge = new();
-    public VideoMode Mode { get; private set; } = VideoMode.Default;
+    private SharedMemoryBridge _bridge;
+    public VideoMode Mode { get; private set; }
     private readonly PlaceholderFrameGenerator _placeholder = new();
     private MfVirtualCameraServer? _server;
     private bool _enabled = true;
@@ -36,7 +36,14 @@ public sealed class VirtualCameraSession : IDisposable
         }
     }
 
-    public VirtualCameraSession() { Initialize(); }
+    /// <summary>Start in the mode the phone will be asked for. Changing it later removes and re-adds
+    /// the Windows device, so apps that have the camera open (a call in progress) lose it.</summary>
+    public VirtualCameraSession(VideoMode? mode = null)
+    {
+        Mode = mode is { IsValid: true } ? mode : VideoMode.Default;
+        _bridge = new SharedMemoryBridge(Mode);
+        Initialize();
+    }
 
     public void SetMode(VideoMode mode)
     {
@@ -45,11 +52,19 @@ public sealed class VirtualCameraSession : IDisposable
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
             if (Mode == mode) return;
-            _server?.Dispose(); _server = null;
-            _bridge.Dispose();
-            Mode = mode; _bridge = new SharedMemoryBridge(mode); _resizedFrame = null;
-            Initialize();
+            var previous = Mode;
+            Restart(mode);
+            // A format that fails to start must not leave camera apps without the device.
+            if (_server == null && _enabled) Restart(previous);
         }
+    }
+
+    private void Restart(VideoMode mode)
+    {
+        _server?.Dispose(); _server = null;
+        _bridge.Dispose();
+        Mode = mode; _bridge = new SharedMemoryBridge(mode); _resizedFrame = null;
+        Initialize();
     }
 
     private void Initialize()
