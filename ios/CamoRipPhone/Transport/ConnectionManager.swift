@@ -12,7 +12,7 @@ final class ConnectionManager: ObservableObject {
     @Published private(set) var latencyMs = 0
     @Published private(set) var activeTransport: TransportType?
     @Published private(set) var usbListening = false
-    @Published private(set) var wirelessStatus = "Scan the QR code in CamoRip on your PC"
+    @Published private(set) var wirelessStatus = ""
     @Published private(set) var wantsStreaming = false
     @Published private(set) var airConfiguration = AirConfiguration()
     @Published private(set) var airMask = 0

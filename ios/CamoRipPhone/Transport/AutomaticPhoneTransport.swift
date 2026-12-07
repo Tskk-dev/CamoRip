@@ -31,7 +31,7 @@ final class AutomaticPhoneTransport: PhoneTransport {
                 if state == .connected {
                     if transport === self.wifi && self.active === self.usb {
                         self.peer = WirelessPeer.load() ?? self.peer
-                        self.onWirelessStatus?("Paired. USB is active; Wi-Fi reconnects when unplugged.")
+                        self.onWirelessStatus?("Paired. Wi-Fi takes over when you unplug the cable.")
                         self.wifi.disconnect(); self.connecting = false; return
                     }
                     if self.active != nil && self.active !== transport { self.onStateChange?(.disconnected) }
