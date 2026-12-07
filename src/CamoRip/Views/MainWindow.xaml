@@ -66,12 +66,11 @@
       <StackPanel x:Name="AirPage" Spacing="16" Visibility="Collapsed">
        <TextBlock Text="Chunithm AIR" Style="{ThemeResource SubtitleTextBlockStyle}" />
        <TextBlock x:Name="AirCaptureRate" Style="{ThemeResource BodyStrongTextBlockStyle}" Visibility="Collapsed" />
-       <TextBlock Text="Aim the iPhone at a plain background, place the six zones, keep your hands clear, then calibrate." TextWrapping="Wrap" />
        <ToggleSwitch x:Name="AirEnabled" Header="Send AIR inputs to Brokenithm" Toggled="onAirEnabled" IsEnabled="False" />
        <ToggleSwitch x:Name="AirCalibrationPreview" Header="Calibration preview" IsOn="True" Toggled="onAirPreview" />
        <NumberBox x:Name="AirThreshold" Header="Brightness threshold" Value="12" Minimum="1" Maximum="100" />
-       <NumberBox x:Name="AirX" Header="Zone column (0 left, 1 right)" Value="0.5" Minimum="0" Maximum="1" SmallChange="0.05" />
-       <NumberBox x:Name="AirY" Header="Zone group center (0 top, 1 bottom)" Value="0.5" Minimum="0" Maximum="1" SmallChange="0.05" />
+       <NumberBox x:Name="AirX" Header="Zone column" Value="0.5" Minimum="0" Maximum="1" SmallChange="0.05" />
+       <NumberBox x:Name="AirY" Header="Zone group center" Value="0.5" Minimum="0" Maximum="1" SmallChange="0.05" />
        <NumberBox x:Name="AirSpan" Header="Zone group height" Value="0.65" Minimum="0.1" Maximum="0.9" SmallChange="0.05" />
        <NumberBox x:Name="AirWidth" Header="Zone width (% of image)" Value="20" Minimum="1" Maximum="100" SmallChange="5" IsEnabled="False" />
        <Button x:Name="AirCalibrate" Content="Apply and calibrate" Click="onAirCalibrate" IsEnabled="False" HorizontalAlignment="Stretch" />

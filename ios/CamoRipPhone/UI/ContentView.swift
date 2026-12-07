@@ -53,7 +53,7 @@ struct ContentView: View {
                             Toggle("Dim screen after 15 seconds", isOn: $dimStreamingScreen)
                                 .font(.callout)
                             if screenDimmer.thermalState == .serious || screenDimmer.thermalState == .critical {
-                                Text("iPhone is hot. Pause streaming if it needs to cool down.")
+                                Text("iPhone is hot.")
                                     .font(.callout).foregroundStyle(.orange)
                             }
                             // Latency only needs a line when it is high enough to notice.
@@ -95,8 +95,6 @@ struct ContentView: View {
                                     connection.disconnect()
                                     connection.startDiscovery()
                                 }.buttonStyle(.bordered)
-                                Text("Logs: Files › On My iPhone › CamoRip")
-                                    .font(.caption2).foregroundStyle(.secondary)
                             }
                         }
                     }
@@ -115,8 +113,6 @@ struct ContentView: View {
                 VStack(spacing: 20) {
                     Image(systemName: "camera.fill").font(.system(size: 48))
                     Text("Camera access required").font(.title2.bold())
-                    Text("Allow Camera access in Settings to send video to your Windows PC.")
-                        .multilineTextAlignment(.center)
                     Button("Open Settings") {
                         if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
                     }.buttonStyle(.borderedProminent)
@@ -142,7 +138,6 @@ struct ContentView: View {
                         VStack(spacing: 12) {
                             Image(systemName: "video.fill")
                             Text(connection.airConfiguration.enabled ? "AIR controller active" : "Streaming over \(connection.activeTransport?.rawValue ?? "USB")")
-                            Text("Tap to restore controls").font(.caption)
                         }.foregroundStyle(.gray)
                     }.frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
@@ -205,7 +200,7 @@ struct ContentView: View {
     private var hint: String {
         switch connection.state {
         case .idle, .discovering:
-            return "Connect the cable and open CamoRip on your PC. If asked, unlock this iPhone and tap Trust."
+            return ""
         case .connected, .streaming:
             return ""
         case .error(let message): return message

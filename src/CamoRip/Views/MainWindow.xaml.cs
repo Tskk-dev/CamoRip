@@ -99,7 +99,7 @@ public sealed partial class MainWindow : Window
             airSettings = settings;
             if (recalibrate) { airMask = 0; airUpdateTicks = 0; }
             drawAirOverlay();
-            AirStatus.Text = !airRequested ? "AIR off" : recalibrate ? "Calibrating. Keep your hands out of the zones."
+            AirStatus.Text = !airRequested ? "AIR off" : recalibrate ? "Calibrating."
                 : settings.Preview ? "AIR on · preview on" : "AIR on · preview off";
         }
         catch (Exception ex)
@@ -145,10 +145,8 @@ public sealed partial class MainWindow : Window
                 var bitmap = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage();
                 await bitmap.SetSourceAsync(stream);
                 var content = new StackPanel { Spacing = 16 };
-                content.Children.Add(new TextBlock { Text = "On your iPhone, tap Connect wirelessly and scan this code. Keep both devices on the same local network.", TextWrapping = TextWrapping.Wrap });
                 content.Children.Add(new Border { Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White),
                     Padding = new Thickness(12), Child = new Image { Source = bitmap, Width = 320, Height = 320 } });
-                content.Children.Add(new TextBlock { Text = "This code expires in 5 minutes and works once. After pairing, reconnection is automatic. Allow CamoRip through the Windows firewall on Private networks.", TextWrapping = TextWrapping.Wrap });
                 if (paired) break;
                 pairingDialog = new ContentDialog { XamlRoot = Root.XamlRoot, Title = "Connect wirelessly", Content = content,
                     PrimaryButtonText = "Refresh QR", CloseButtonText = "Done" };
@@ -168,7 +166,6 @@ public sealed partial class MainWindow : Window
     private async void OnForgetWireless(object sender, RoutedEventArgs e)
     {
         var dialog = new ContentDialog { XamlRoot = Root.XamlRoot, Title = "Forget paired phones?",
-            Content = "Wireless phones will need to scan a new QR code. USB connections still work.",
             PrimaryButtonText = "Forget", CloseButtonText = "Cancel" };
         if (await dialog.ShowAsync() == ContentDialogResult.Primary)
         {
@@ -281,7 +278,7 @@ public sealed partial class MainWindow : Window
                 _updating = true;
                 AirEnabled.IsOn = false;
                 _updating = false;
-                AirStatus.Text = "Disconnected. AIR input released.";
+                AirStatus.Text = "Disconnected.";
             }
             ControlStatus.Text = state == TransportState.Connected && !_service.Connection.SupportsCameraSettings
                 ? "Update the iPhone app to use camera controls." : "";
@@ -438,7 +435,7 @@ public sealed partial class MainWindow : Window
         if (!visible)
         {
             Waiting.Text = !_service.Connected ? "Connect your iPhone over USB or Wi-Fi" : !_service.Streaming ? "Video off"
-                : _service.PreviewFps == 0 ? "Preview off. The webcam is still running." : "Waiting for video";
+                : _service.PreviewFps == 0 ? "Preview off" : "Waiting for video";
             Waiting.Visibility = airRequested ? Visibility.Collapsed : Visibility.Visible;
         }
     }
@@ -522,7 +519,7 @@ public sealed partial class MainWindow : Window
             _updating = true; SliderEnabled.IsOn = true; _updating = false;
             await _app.Slider.StartAsync();
             await SliderReceiver.ConnectUsbAsync(SliderAdb.Text.Trim(), serial, App.Settings.SliderPort);
-            SliderStatus.Text = "Ready · tap Connect on the tablet";
+            SliderStatus.Text = "Ready";
         }
         catch (Exception error) { SliderStatus.Text = error.Message; }
     }
@@ -574,7 +571,7 @@ public sealed partial class MainWindow : Window
         if (_pending.Count == 0)
         {
             if (_requestId > _confirmedId && _timedOutId != _requestId && Stopwatch.GetElapsedTime(_lastSent).TotalSeconds > 5)
-            { _timedOutId = _requestId; ControlStatus.Text = "The iPhone didn't confirm the change."; }
+            { _timedOutId = _requestId; ControlStatus.Text = "Phone did not confirm the change."; }
             return;
         }
         var request = new CameraSettings { RequestId = ++_requestId, CameraId = _state.CameraId, Values = new(_pending) };

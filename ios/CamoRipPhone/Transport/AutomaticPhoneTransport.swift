@@ -31,7 +31,7 @@ final class AutomaticPhoneTransport: PhoneTransport {
                 if state == .connected {
                     if transport === self.wifi && self.active === self.usb {
                         self.peer = WirelessPeer.load() ?? self.peer
-                        self.onWirelessStatus?("Paired. Wi-Fi takes over when you unplug the cable.")
+                        self.onWirelessStatus?("Paired.")
                         self.wifi.disconnect(); self.connecting = false; return
                     }
                     if self.active != nil && self.active !== transport { self.onStateChange?(.disconnected) }
@@ -118,7 +118,7 @@ final class AutomaticPhoneTransport: PhoneTransport {
         if let saved = WirelessPeer.load(), saved.id == peer.id { peer = saved; self.peer = saved }
         guard active == nil || (active === usb && !peer.paired) else { return }
         guard peer.paired || peer.expires > Int64(Date().timeIntervalSince1970) else {
-            onWirelessStatus?("QR expired. Refresh it on your PC and scan again."); return
+            onWirelessStatus?("QR expired."); return
         }
         connecting = true
         var target = peer

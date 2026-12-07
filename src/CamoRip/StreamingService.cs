@@ -78,7 +78,7 @@ internal sealed class StreamingService : IAsyncDisposable
             App.Log("INFO", $"Decoder backend: {status}");
             Ui(() => SetStatus("DecoderStatus", status.StartsWith("D3D11 hardware confirmed")
                 ? "Video decoding: GPU accelerated"
-                : status.StartsWith("software") ? "Video decoding: CPU fallback (see diagnostic logs)"
+                : status.StartsWith("software") ? "Video decoding: CPU fallback"
                 : "Video decoding: starting GPU decoder"));
         };
         _decoder.FrameDecoded += (_, frame) =>
