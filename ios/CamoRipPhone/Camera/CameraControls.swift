@@ -47,7 +47,7 @@ extension CameraSession {
             state.ranges["temperature"] = .init(min: 2500, max: 8000)
             state.ranges["tint"] = .init(min: -150, max: 150)
         }
-        if state.torch_available { state.ranges["torch_level"] = .init(min: 0.01, max: Double(AVCaptureDevice.maxAvailableTorchLevel)) }
+        if state.torch_available { state.ranges["torch_level"] = .torchLevel }
         let balance = d.temperatureAndTintValues(for: d.deviceWhiteBalanceGains)
         state.values = ["exposure_bias": Double(d.exposureTargetBias), "iso": Double(d.iso),
             "shutter_ms": CMTimeGetSeconds(d.exposureDuration) * 1000, "focus": Double(d.lensPosition),
@@ -118,7 +118,8 @@ extension CameraSession {
                 if v["torch_on"] == 0 || reset { if d.hasTorch { d.torchMode = .off } }
                 else if v["torch_on"] == 1 || (v["torch_level"] != nil && d.isTorchActive) {
                     guard allowTorch && snapshot.torch_available else { finish("Torch unavailable. The phone may be too warm."); return }
-                    try d.setTorchModeOn(level: Float(v["torch_level"] ?? max(Double(d.torchLevel), 0.5)))
+                    // Validation already limits torch_level; clamp anyway because an out-of-range level is fatal.
+                    try d.setTorchModeOn(level: Float(CameraControlRange.torchLevel.clamp(v["torch_level"] ?? max(Double(d.torchLevel), 0.5))))
                 }
             } catch { finish(error.localizedDescription); return }
             group.notify(queue: self.sessionQueue) { finish() }
