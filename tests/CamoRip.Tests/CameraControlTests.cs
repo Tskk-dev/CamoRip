@@ -29,6 +29,20 @@ public class CameraControlTests
         Assert.Equal(42, state.RequestId);
     }
     [Fact]
+    public void TorchSentinelMaximumIsClampedToLevelsThePhoneAccepts()
+    {
+        // Older phone apps send AVCaptureDevice.maxAvailableTorchLevel (FLT_MAX) as the maximum.
+        // A slider spanning it sends levels that terminate the iPhone app.
+        var state = Assert.IsType<CameraState>(ControlMessage.FromJson(Encoding.UTF8.GetBytes("""
+        {"type":"camera_state","camera_id":"rear","torch_available":true,"torch_on":true,
+        "ranges":{"torch_level":{"min":0.01,"max":3.4028234663852886e38},"iso":{"min":25,"max":1600}},"values":{"torch_level":1}}
+        """)));
+        Assert.Equal(CameraState.TorchLevelLimits, state.Ranges["torch_level"]);
+        Assert.True(state.Ranges["torch_level"].IsValid);
+        Assert.Equal(new ControlRange { Min = 25, Max = 1600 }, state.Ranges["iso"]);
+        Assert.False(new ControlRange { Min = 0.01, Max = 3.4028234663852886e38 }.IsValid);
+    }
+    [Fact]
     public void ControlErrorsAreNotStreamStopMessages()
     {
         var state = new CameraState { RequestId = 7, Error = "Torch unavailable", CameraId = "front" };

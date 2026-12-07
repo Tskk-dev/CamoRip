@@ -22,6 +22,7 @@ public class VideoModeTests
     }
     [Theory] [InlineData(0.01, 1, true)] [InlineData(1, 0.01, false)]
     [InlineData(double.NaN, 1, false)] [InlineData(0, double.PositiveInfinity, false)]
+    [InlineData(0.01, 3.4028234663852886e38, false)] [InlineData(-150, 8000, true)]
     public void InvalidSliderRangesAreRejected(double min, double max, bool valid)
         => Assert.Equal(valid, new ControlRange { Min = min, Max = max }.IsValid);
     [Theory] [InlineData(75, 60)] [InlineData(120, 60)] [InlineData(60, 30)]

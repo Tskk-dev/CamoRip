@@ -51,6 +51,18 @@ final class CameraControlProtocolTests: XCTestCase {
         XCTAssertNotNil(state.validationError(for: .init(request_id: 1, camera_id: "rear", values: ["auto_focus": 0.5])))
         XCTAssertNotNil(state.validationError(for: .init(request_id: 1, camera_id: "rear", values: ["focus": .nan])))
     }
+    func testTorchLevelsStayInsideAVFoundationLimits() {
+        // Reporting maxAvailableTorchLevel (FLT_MAX) let Windows send levels that terminate the app.
+        let range = CameraControlRange.torchLevel
+        XCTAssertGreaterThan(range.min, 0)
+        XCTAssertLessThanOrEqual(range.max, 1)
+        XCTAssertEqual(range.clamp(Double(Float.greatestFiniteMagnitude)), 1)
+        XCTAssertEqual(range.clamp(0), range.min)
+        var state = CameraControlState(); state.camera_id = "rear"; state.ranges["torch_level"] = range
+        XCTAssertNotNil(state.validationError(for: .init(request_id: 1, camera_id: "rear", values: ["torch_level": 1e37])))
+        XCTAssertNotNil(state.validationError(for: .init(request_id: 1, camera_id: "rear", values: ["torch_level": 0])))
+        XCTAssertNil(state.validationError(for: .init(request_id: 1, camera_id: "rear", values: ["torch_level": 0.5])))
+    }
     func testActiveFrameExposureBoundsAreEnforced() {
         var state = CameraControlState(); state.camera_id = "rear"
         state.ranges["shutter_ms"] = .init(min: 0.1, max: 1000/60)

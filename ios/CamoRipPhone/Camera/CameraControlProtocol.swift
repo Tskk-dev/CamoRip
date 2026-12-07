@@ -25,6 +25,11 @@ struct CameraControlRequest: Codable {
 struct CameraControlRange: Codable {
     let min: Double
     let max: Double
+    /// Levels setTorchModeOn(level:) accepts. Outside (0, 1] it raises an Objective-C exception,
+    /// which Swift cannot catch, so the app terminates. AVCaptureDevice.maxAvailableTorchLevel
+    /// is a "brightest available" sentinel equal to FLT_MAX, not a level: never report it as a maximum.
+    static let torchLevel = CameraControlRange(min: 0.01, max: 1)
+    func clamp(_ value: Double) -> Double { Swift.min(Swift.max(value, min), max) }
 }
 struct CameraControlState: Codable {
     var capture_modes: [CaptureMode] = []
