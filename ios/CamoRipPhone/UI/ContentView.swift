@@ -33,7 +33,7 @@ struct ContentView: View {
                 }
                 VStack(spacing: 16) {
                     HStack {
-                        Label(status, systemImage: connection.state == .streaming ? "video.fill" : "cable.connector")
+                        Label(status, systemImage: statusIcon)
                             .font(.callout.weight(.semibold))
                             .padding(12)
                             .background(.ultraThinMaterial, in: Capsule())
@@ -42,26 +42,22 @@ struct ContentView: View {
                     Spacer()
                     ScrollView {
                         VStack(spacing: 10) {
-                            Text(connection.formatLabel).font(.headline)
                             if connection.state == .streaming {
-                                Text("Diagnostics: Files › On My iPhone › CamoRip › CamoRip.log")
-                                    .font(.caption2).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                                Text(connection.formatLabel).font(.headline)
                             }
                             Text(hint).font(.callout).multilineTextAlignment(.center)
-                            Toggle("Show preview while streaming or in AIR mode", isOn: $showStreamingPreview)
+                            Toggle("Preview while streaming", isOn: $showStreamingPreview)
                                 .font(.callout)
                             Toggle("Dim screen after 15 seconds", isOn: $dimStreamingScreen)
                                 .font(.callout)
-                            if connection.state == .streaming && !showStreamingPreview {
-                                Text("Phone preview is off. Video still reaches your PC.")
-                                    .font(.caption).foregroundStyle(.secondary)
-                            }
                             if screenDimmer.thermalState == .serious || screenDimmer.thermalState == .critical {
                                 Text("iPhone is hot. Pause streaming if it needs to cool down.")
                                     .font(.callout).foregroundStyle(.orange)
                             }
-                            if connection.state == .streaming && connection.latencyMs > 0 {
-                                Text("Control latency: \(connection.latencyMs) ms").font(.caption)
+                            // Latency only needs a line when it is high enough to notice.
+                            if connection.state == .streaming && connection.latencyMs >= 50 {
+                                Text("High latency: \(connection.latencyMs) ms")
+                                    .font(.callout).foregroundStyle(.orange)
                             }
                             HStack(spacing: 16) {
                                 Button {
@@ -87,7 +83,9 @@ struct ContentView: View {
                                 camera.pauseForScanner { showWirelessScanner = true }
                             } label: { Label("Connect wirelessly", systemImage: "qrcode.viewfinder") }
                             .buttonStyle(.bordered)
-                            Text(connection.wirelessStatus).font(.caption).multilineTextAlignment(.center)
+                            if !connection.wirelessStatus.isEmpty {
+                                Text(connection.wirelessStatus).font(.caption).multilineTextAlignment(.center)
+                            }
                             Button("Forget paired PC") { connection.forgetWireless() }.font(.caption)
                             if case .error = connection.state {
                                 Button("Retry USB connection") {
@@ -95,6 +93,8 @@ struct ContentView: View {
                                     connection.disconnect()
                                     connection.startDiscovery()
                                 }.buttonStyle(.bordered)
+                                Text("Logs: Files › On My iPhone › CamoRip")
+                                    .font(.caption2).foregroundStyle(.secondary)
                             }
                         }
                     }
@@ -194,12 +194,18 @@ struct ContentView: View {
         }
     }
 
+    private var statusIcon: String {
+        if connection.airConfiguration.enabled { return "hand.raised" }
+        if connection.state == .streaming { return "video.fill" }
+        return connection.activeTransport == .wifi ? "wifi" : "cable.connector"
+    }
+
     private var hint: String {
         switch connection.state {
         case .idle, .discovering:
-            return "Connect the cable, unlock and trust this PC, then open CamoRip on Windows. Or scan its wireless pairing QR code."
+            return "Connect the cable and open CamoRip on your PC. If asked, unlock this iPhone and tap Trust."
         case .connected:
-            return "Ready. Keep this app open and hold the phone sideways."
+            return "Keep this app open and hold the phone sideways."
         case .streaming:
             return dimStreamingScreen ? "Keep this app open. Tap the dimmed screen to restore controls."
                 : "Keep this app open. The screen stays awake while streaming."
