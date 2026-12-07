@@ -110,7 +110,7 @@ internal sealed class StreamingService : IAsyncDisposable
             // unsolicited acknowledgement (camera switch, front camera at 720p) keeps the
             // current webcam format and frames are scaled to fit it.
             if (_modeRequested) QueueCameraMode(mode);
-            else Ui(() => SetStatus("VideoStatus", $"Capture: {mode} · Webcam: {(_camera is { IsAvailable: true } camera ? camera.Mode.ToString() : "unavailable")}"));
+            else Ui(() => SetStatus("VideoStatus", VideoStatusText(mode, _camera is { IsAvailable: true } camera ? camera.Mode : null)));
         };
         _connection.ConfigurationAcknowledged += (_, configuration) => App.Log("INFO", $"Capture configured: {configuration.Resolution} at {configuration.Fps} fps.");
         _connection.StreamStateChanged += (_, streaming) =>
@@ -158,7 +158,7 @@ internal sealed class StreamingService : IAsyncDisposable
         {
             var connected = state == TransportState.Connected;
             Connected = connected; Changed?.Invoke();
-            SetStatus("DeviceStatus", connected ? $"{_connection.DeviceName} · {_connection.ActiveTransport} connected" : "Connect an iPhone over USB or Wi-Fi");
+            SetStatus("DeviceStatus", connected ? $"{_connection.DeviceName} · connected over {TransportName(_connection.ActiveTransport)}" : "Connect your iPhone over USB or Wi-Fi");
             if (!connected)
             {
                 SetStreaming(false);
@@ -182,9 +182,22 @@ internal sealed class StreamingService : IAsyncDisposable
                 if (_closing) return;
                 try { _camera?.SetMode(mode); }
                 catch (Exception ex) { App.Log(ex); }
-                Ui(() => SetStatus("VideoStatus", $"Capture: {mode} · Webcam: {(_camera?.IsAvailable == true ? mode.ToString() : "unavailable")}"));
+                Ui(() => SetStatus("VideoStatus", VideoStatusText(mode, _camera?.IsAvailable == true ? mode : null)));
             }, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
     }
+
+    private static string TransportName(TransportType transport) => transport switch
+    {
+        TransportType.USB => "USB",
+        TransportType.WiFi => "Wi-Fi",
+        _ => "",
+    };
+
+    // What apps receive comes first; the iPhone's capture mode only matters when it differs.
+    private static string VideoStatusText(VideoMode capture, VideoMode? webcam) =>
+        webcam is null ? $"Webcam unavailable · iPhone: {capture}"
+        : webcam == capture ? $"Webcam: {webcam}"
+        : $"Webcam: {webcam} · iPhone: {capture}";
 
     private long _lastKeyframeRequestTicks;
     private void RequestKeyframeThrottled(long now)
@@ -404,7 +417,7 @@ internal sealed class StreamingService : IAsyncDisposable
         var message = $"Pipeline fps: {_connection.ActiveTransport} {receivedFps:F1} · decoded {decodedFps:F1} · virtual camera {cameraFps:F1} · preview {previewFps:F1} · queue drops {drops}";
         Ui(() =>
         {
-            SetStatus("PerformanceStatus", $"{cameraFps:F0} fps · {_connection.ActiveTransport} · {Volatile.Read(ref _decodedWidth)} × {Volatile.Read(ref _decodedHeight)}");
+            SetStatus("PerformanceStatus", $"{cameraFps:F0} fps · {TransportName(_connection.ActiveTransport)} · {Volatile.Read(ref _decodedWidth)} × {Volatile.Read(ref _decodedHeight)}");
             SetStatus("PerformanceDetails", message);
         });
         App.Log("METRIC", $"{message}; queue={queue.Depth}/{queue.Bytes}B age={queue.OldestAgeMs:F0}ms recoveries={recoveries} waitingIDR={queue.WaitingForKeyframe}; {timing}; {detail}; decoder backend={_decoder.BackendStatus}; decoded size={Volatile.Read(ref _decodedWidth)}x{Volatile.Read(ref _decodedHeight)}; last frame age USB/decode/camera={FrameAge(_lastUsbTicks, now)}/{FrameAge(_lastDecodedTicks, now)}/{FrameAge(_lastCameraTicks, now)}ms; CPU={cpu:F1}% workingSet={process.WorkingSet64 / 1048576}MiB; allocation={allocationRate:F1}MiB/s GC0/1/2={string.Join("/", collections)}");
@@ -413,7 +426,13 @@ internal sealed class StreamingService : IAsyncDisposable
 
     private static string FrameAge(long ticks, long now) => ticks == 0 ? "none" : $"{Math.Max(0, Stopwatch.GetElapsedTime(ticks, now).TotalMilliseconds):F0}";
 
-    private void SetStreaming(bool streaming) { _streaming = streaming; Changed?.Invoke(); }
+    private void SetStreaming(bool streaming)
+    {
+        _streaming = streaming;
+        // Frame rate and size describe live video; don't leave the last numbers up after it stops.
+        if (!streaming) Status["PerformanceStatus"] = "";
+        Changed?.Invoke();
+    }
     public async Task ToggleStreamAsync()
     {
         if (_streaming) await _connection.StopStreamAsync();
