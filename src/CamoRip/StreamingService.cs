@@ -57,7 +57,8 @@ internal sealed class StreamingService : IAsyncDisposable
     {
         try
         {
-            _camera = new VirtualCameraSession();
+            // Match the mode ConfigurePhone requests so connecting doesn't re-create the webcam.
+            _camera = new VirtualCameraSession(SavedCaptureMode);
             _camera.StatusChanged += (_, status) =>
             {
                 App.Log("INFO", $"Virtual camera: {status}");
@@ -200,15 +201,20 @@ internal sealed class StreamingService : IAsyncDisposable
         }
     }
 
+    private static VideoMode SavedCaptureMode => VideoMode.Parse(App.Settings.CaptureResolution, App.Settings.CaptureFps) ?? VideoMode.Default;
+
     private async Task ConfigurePhone()
     {
-        try { await SetVideoModeAsync(VideoMode.Parse(App.Settings.CaptureResolution, App.Settings.CaptureFps) ?? VideoMode.Default); }
+        try { await SetVideoModeAsync(SavedCaptureMode); }
         catch (Exception ex) { Ui(() => SetStatus("Diagnostic", ex.Message)); App.Log(ex); }
     }
 
     public bool ChangingMode { get; private set; }
     public int AppliedBitrate { get; private set; }
-    public async Task SetVideoModeAsync(VideoMode mode, int? bitrateOverride = null)
+    /// <param name="restartWebcam">Re-create the Windows camera in the mode the phone confirms. Only for
+    /// a capture mode the user picks: re-creating removes the device, so an app that has it open (a call
+    /// in progress) loses it. Connecting, reconnecting and quality changes keep the webcam and scale frames.</param>
+    public async Task SetVideoModeAsync(VideoMode mode, int? bitrateOverride = null, bool restartWebcam = false)
     {
         await _modeChange.WaitAsync();
         var confirmed = new TaskCompletionSource<ConfigureAck>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -225,7 +231,7 @@ internal sealed class StreamingService : IAsyncDisposable
             _connection.ConfigurationAcknowledged += Ack;
             _connection.Failure += Failed; _connection.StateChanged += Disconnected;
             App.Log("INFO", $"Requesting capture mode: {mode}; H.264 target bitrate={bitrate / 1_000_000.0:F1} Mbps.");
-            _modeRequested = true;
+            _modeRequested = restartWebcam;
             await _connection.ConfigureAsync(mode.Resolution, mode.Fps, "h264", bitrate);
             await confirmed.Task.WaitAsync(TimeSpan.FromSeconds(15));
             AppliedBitrate = bitrate;

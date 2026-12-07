@@ -382,7 +382,7 @@ public sealed partial class MainWindow : Window
         _pending.Clear();
         try
         {
-            await _service.SetVideoModeAsync(mode);
+            await _service.SetVideoModeAsync(mode, restartWebcam: true);
             App.Settings.CaptureResolution = mode.Resolution; App.Settings.CaptureFps = mode.Fps; SaveSettings();
         }
         catch (Exception ex) { Diagnostic.Text = ex.Message; App.Log(ex); }
