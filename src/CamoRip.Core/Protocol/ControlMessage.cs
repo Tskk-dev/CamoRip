@@ -36,7 +36,7 @@ public abstract record ControlMessage
             "air_configure" => doc.Deserialize<AirConfigure>(_options),
             "air_state" => doc.Deserialize<AirState>(_options),
             "capture_stats" => doc.Deserialize<CaptureStats>(_options),
-            "camera_state"      => doc.Deserialize<CameraState>(_options),
+            "camera_state"      => doc.Deserialize<CameraState>(_options)?.WithTorchLevelLimits(),
             "camera_settings"   => doc.Deserialize<CameraSettings>(_options),
             "get_camera_state"  => new GetCameraState(),
             "welcome"           => doc.Deserialize<Welcome>(_options),
@@ -235,7 +235,11 @@ public sealed record CameraSettings : ControlMessage
 }
 public sealed record ControlRange
 {
-    [JsonIgnore] public bool IsValid => double.IsFinite(Min) && double.IsFinite(Max) && Max >= Min;
+    // No camera control comes near this. Larger bounds are sentinels, and a slider spanning one
+    // sends meaningless values and can fail to format its own value.
+    private const double Limit = 1_000_000;
+    [JsonIgnore] public bool IsValid => double.IsFinite(Min) && double.IsFinite(Max) && Max >= Min &&
+        Math.Abs(Min) <= Limit && Math.Abs(Max) <= Limit;
     public double Min { get; init; }
     public double Max { get; init; }
 }
@@ -254,4 +258,20 @@ public sealed record CameraState : ControlMessage
     public bool AutoWhiteBalanceSupported { get; init; }
     public Dictionary<string, ControlRange> Ranges { get; init; } = new();
     public Dictionary<string, double> Values { get; init; } = new();
+
+    /// <summary>Torch levels iOS accepts. Outside (0, 1] AVFoundation terminates the iPhone app.</summary>
+    public static ControlRange TorchLevelLimits { get; } = new() { Min = 0.01, Max = 1 };
+
+    // Older phone apps report AVCaptureDevice.maxAvailableTorchLevel, a "brightest available"
+    // sentinel equal to FLT_MAX, as the torch maximum. Clamp it so the slider only sends real levels.
+    public CameraState WithTorchLevelLimits()
+    {
+        if (!Ranges.TryGetValue("torch_level", out var torch)) return this;
+        var limits = TorchLevelLimits;
+        var ranges = new Dictionary<string, ControlRange>(Ranges)
+        {
+            ["torch_level"] = new() { Min = Math.Clamp(torch.Min, limits.Min, limits.Max), Max = Math.Clamp(torch.Max, limits.Min, limits.Max) },
+        };
+        return this with { Ranges = ranges };
+    }
 }
