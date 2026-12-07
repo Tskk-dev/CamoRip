@@ -45,7 +45,9 @@ struct ContentView: View {
                             if connection.state == .streaming {
                                 Text(connection.formatLabel).font(.headline)
                             }
-                            Text(hint).font(.callout).multilineTextAlignment(.center)
+                            if !hint.isEmpty {
+                                Text(hint).font(.callout).multilineTextAlignment(.center)
+                            }
                             Toggle("Preview while streaming", isOn: $showStreamingPreview)
                                 .font(.callout)
                             Toggle("Dim screen after 15 seconds", isOn: $dimStreamingScreen)
@@ -204,11 +206,8 @@ struct ContentView: View {
         switch connection.state {
         case .idle, .discovering:
             return "Connect the cable and open CamoRip on your PC. If asked, unlock this iPhone and tap Trust."
-        case .connected:
-            return "Keep this app open and hold the phone sideways."
-        case .streaming:
-            return dimStreamingScreen ? "Keep this app open. Tap the dimmed screen to restore controls."
-                : "Keep this app open. The screen stays awake while streaming."
+        case .connected, .streaming:
+            return ""
         case .error(let message): return message
         }
     }

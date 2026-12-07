@@ -193,10 +193,10 @@ internal sealed class StreamingService : IAsyncDisposable
         _ => "",
     };
 
-    // What apps receive comes first; the iPhone's capture mode only matters when it differs.
+    // Shown only when the webcam is not delivering the mode picked above.
     private static string VideoStatusText(VideoMode capture, VideoMode? webcam) =>
         webcam is null ? $"Webcam unavailable · iPhone: {capture}"
-        : webcam == capture ? $"Webcam: {webcam}"
+        : webcam == capture ? ""
         : $"Webcam: {webcam} · iPhone: {capture}";
 
     private long _lastKeyframeRequestTicks;

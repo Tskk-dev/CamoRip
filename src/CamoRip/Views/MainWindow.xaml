@@ -37,8 +37,7 @@
        <TextBlock x:Name="QualityHint" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Visibility="Collapsed" />
        <ToggleSwitch x:Name="Torch" Header="Torch" Toggled="OnTorch" IsEnabled="False" />
        <Slider x:Name="TorchLevel" Header="Torch brightness" Minimum="0.01" Maximum="1" StepFrequency="0.01" Value="0.5" ValueChanged="OnTorchLevel" IsEnabled="False" AutomationProperties.Name="Torch brightness" />
-       <TextBlock x:Name="TorchValue" Text="50%" />
-       <TextBlock x:Name="VideoStatus" TextWrapping="Wrap" />
+       <TextBlock x:Name="VideoStatus" TextWrapping="Wrap" Visibility="Collapsed" />
       </StackPanel>
       <StackPanel x:Name="AdjustmentsPage" Spacing="12" Visibility="Collapsed">
        <TextBlock Text="Camera adjustments" Style="{ThemeResource SubtitleTextBlockStyle}" />
@@ -63,16 +62,13 @@
        <ToggleSwitch x:Name="FillPreview" Header="Fill preview" Toggled="OnPreviewOptions" />
        <ToggleSwitch x:Name="MirrorPreview" Header="Mirror preview" Toggled="OnPreviewOptions" />
        <Button Content="Fullscreen preview" Click="OnFullscreen" HorizontalAlignment="Stretch" />
-       <TextBlock Text="These settings change only this window. The webcam keeps running when the preview is off." TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
       </StackPanel>
       <StackPanel x:Name="AirPage" Spacing="16" Visibility="Collapsed">
        <TextBlock Text="Chunithm AIR" Style="{ThemeResource SubtitleTextBlockStyle}" />
        <TextBlock x:Name="AirCaptureRate" Style="{ThemeResource BodyStrongTextBlockStyle}" Visibility="Collapsed" />
-       <TextBlock x:Name="AirCaptureDetails" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Visibility="Collapsed" />
        <TextBlock Text="Aim the iPhone at a plain background, place the six zones, keep your hands clear, then calibrate." TextWrapping="Wrap" />
        <ToggleSwitch x:Name="AirEnabled" Header="Send AIR inputs to Brokenithm" Toggled="onAirEnabled" IsEnabled="False" />
        <ToggleSwitch x:Name="AirCalibrationPreview" Header="Calibration preview" IsOn="True" Toggled="onAirPreview" />
-       <TextBlock Text="Turn the preview off while playing so the iPhone captures at its highest frame rate. Changing it recalibrates the background, so keep your hands out of the zones." TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
        <NumberBox x:Name="AirThreshold" Header="Brightness threshold" Value="12" Minimum="1" Maximum="100" />
        <NumberBox x:Name="AirX" Header="Zone column (0 left, 1 right)" Value="0.5" Minimum="0" Maximum="1" SmallChange="0.05" />
        <NumberBox x:Name="AirY" Header="Zone group center (0 top, 1 bottom)" Value="0.5" Minimum="0" Maximum="1" SmallChange="0.05" />
