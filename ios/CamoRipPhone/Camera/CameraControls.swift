@@ -67,7 +67,7 @@ extension CameraSession {
                 DispatchQueue.main.async { completion(state) }
             }
             guard let d = self.currentDevice, request.camera_id == d.uniqueID else {
-                finish("Camera changed. Wait for updated controls."); return
+                finish("Camera changed."); return
             }
             let snapshot = self.controlSnapshot()
             if let error = snapshot.validationError(for: request) { finish(error); return }
@@ -117,7 +117,7 @@ extension CameraSession {
                 }
                 if v["torch_on"] == 0 || reset { if d.hasTorch { d.torchMode = .off } }
                 else if v["torch_on"] == 1 || (v["torch_level"] != nil && d.isTorchActive) {
-                    guard allowTorch && snapshot.torch_available else { finish("Torch unavailable. The phone may be too warm."); return }
+                    guard allowTorch && snapshot.torch_available else { finish("Torch unavailable."); return }
                     // Validation already limits torch_level; clamp anyway because an out-of-range level is fatal.
                     try d.setTorchModeOn(level: Float(CameraControlRange.torchLevel.clamp(v["torch_level"] ?? max(Double(d.torchLevel), 0.5))))
                 }

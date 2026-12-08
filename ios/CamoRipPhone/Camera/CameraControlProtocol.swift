@@ -47,7 +47,7 @@ struct CameraControlState: Codable {
 
 extension CameraControlState {
     func validationError(for request: CameraControlRequest) -> String? {
-        guard request.request_id > 0, request.camera_id == camera_id else { return "Camera changed. Wait for updated controls." }
+        guard request.request_id > 0, request.camera_id == camera_id else { return "Camera changed." }
         let flags: Set<String> = ["auto_exposure", "auto_focus", "auto_white_balance", "torch_on", "reset"]
         for (key, value) in request.values {
             guard value.isFinite else { return "Invalid camera value." }

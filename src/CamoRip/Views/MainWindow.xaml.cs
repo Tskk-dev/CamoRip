@@ -21,8 +21,6 @@ public sealed partial class MainWindow : Window
     {
         captureStatsTicks = 0;
         AirCaptureRate.Visibility = Visibility.Collapsed;
-        SetHint(AirCaptureDetails, !_service.Connected ? "" :
-            _service.Connection.SupportsCaptureStats ? "Not capturing" : "Update the iPhone app to see the capture rate.");
     }
     // Secondary text is shown only when it has something to say; an empty line still takes space.
     private static void SetHint(TextBlock block, string text)
@@ -101,8 +99,8 @@ public sealed partial class MainWindow : Window
             airSettings = settings;
             if (recalibrate) { airMask = 0; airUpdateTicks = 0; }
             drawAirOverlay();
-            AirStatus.Text = !airRequested ? "AIR off" : recalibrate ? "Calibrating. Keep your hands out of the zones."
-                : settings.Preview ? "AIR on · preview on" : "AIR on · preview off";
+            airModeStatus = !airRequested ? "AIR off" : settings.Preview ? "AIR on · preview on" : "AIR on · preview off";
+            ShowAirStatus();
         }
         catch (Exception ex)
         {
@@ -113,10 +111,15 @@ public sealed partial class MainWindow : Window
             _updating = true;
             AirEnabled.IsOn = false;
             _updating = false;
-            AirStatus.Text = ex.Message;
+            airModeStatus = ex.Message; ShowAirStatus();
             drawAirOverlay();
         }
     }
+    // The mode line ("AIR on · preview off") stays up; the game link only replaces it while
+    // something is wrong (no game running, input paused).
+    private string airModeStatus = "AIR off", airLinkStatus = "";
+    private void ShowAirStatus() => AirStatus.Text =
+        airRequested && airLinkStatus is "Waiting for game" or "Input paused" ? airLinkStatus : airModeStatus;
     private bool _pairingOpen;
     private async void OnWirelessPairing(object sender, RoutedEventArgs e)
     {
@@ -147,10 +150,8 @@ public sealed partial class MainWindow : Window
                 var bitmap = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage();
                 await bitmap.SetSourceAsync(stream);
                 var content = new StackPanel { Spacing = 16 };
-                content.Children.Add(new TextBlock { Text = "On your iPhone, tap Connect wirelessly and scan this code. Keep both devices on the same local network.", TextWrapping = TextWrapping.Wrap });
                 content.Children.Add(new Border { Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White),
                     Padding = new Thickness(12), Child = new Image { Source = bitmap, Width = 320, Height = 320 } });
-                content.Children.Add(new TextBlock { Text = "This code expires in 5 minutes and works once. After pairing, reconnection is automatic. Allow CamoRip through the Windows firewall on Private networks.", TextWrapping = TextWrapping.Wrap });
                 if (paired) break;
                 pairingDialog = new ContentDialog { XamlRoot = Root.XamlRoot, Title = "Connect wirelessly", Content = content,
                     PrimaryButtonText = "Refresh QR", CloseButtonText = "Done" };
@@ -170,7 +171,6 @@ public sealed partial class MainWindow : Window
     private async void OnForgetWireless(object sender, RoutedEventArgs e)
     {
         var dialog = new ContentDialog { XamlRoot = Root.XamlRoot, Title = "Forget paired phones?",
-            Content = "Wireless phones will need to scan a new QR code. USB connections still work.",
             PrimaryButtonText = "Forget", CloseButtonText = "Cancel" };
         if (await dialog.ShowAsync() == ContentDialogResult.Primary)
         {
@@ -255,14 +255,15 @@ public sealed partial class MainWindow : Window
             captureStatsTicks = Stopwatch.GetTimestamp();
             AirCaptureRate.Text = $"Capturing at {stats.ActualFps:F1} fps";
             AirCaptureRate.Visibility = stats.Active ? Visibility.Visible : Visibility.Collapsed;
-            SetHint(AirCaptureDetails, stats.Active
-                ? $"{stats.Resolution} · set to {stats.ConfiguredFps} fps · {stats.DroppedFrames} dropped in {stats.SampleSeconds:F1} s" : "Not capturing");
         });
-        airBridge.StatusChanged += (_, status) => App.Ui(() => AirStatus.Text = status);
+        airBridge.StatusChanged += (_, status) => App.Ui(() => { airLinkStatus = status; ShowAirStatus(); });
         _service.Connection.AirStateReceived += (_, state) =>
         {
             airBridge.SetEnabled(airRequested && state.Enabled);
             if (airRequested && state.Enabled) airBridge.Update(state.Mask);
+            // AIR may have been turned off on the UI thread while this ran; its SetEnabled(false)
+            // could have landed before the calls above, so check again.
+            if (!airRequested) airBridge.SetEnabled(false);
             App.Ui(() =>
             {
                 bool changed = airMask != (state.Enabled ? state.Mask : 0) || airUpdateTicks == 0;
@@ -285,7 +286,7 @@ public sealed partial class MainWindow : Window
                 _updating = true;
                 AirEnabled.IsOn = false;
                 _updating = false;
-                AirStatus.Text = "Disconnected. AIR input released.";
+                airModeStatus = "Disconnected."; ShowAirStatus();
             }
             ControlStatus.Text = state == TransportState.Connected && !_service.Connection.SupportsCameraSettings
                 ? "Update the iPhone app to use camera controls." : "";
@@ -352,7 +353,7 @@ public sealed partial class MainWindow : Window
     private void Refresh()
     {
         foreach (var (key, value) in _service.Status)
-            if (Root.FindName(key) is TextBlock text) text.Text = value;
+            if (Root.FindName(key) is TextBlock text) { if (key == "VideoStatus") SetHint(text, value); else text.Text = value; }
         StreamButton.IsEnabled = SwitchCamera.IsEnabled = _service.Connected && !_service.ChangingMode && !airRequested;
         AirEnabled.IsEnabled = _service.Connected && _service.Connection.SupportsAir && !_service.ChangingMode;
         AirCalibrate.IsEnabled = AirEnabled.IsEnabled && airRequested;
@@ -380,8 +381,7 @@ public sealed partial class MainWindow : Window
             RefreshQuality();
             SetHint(CaptureModeHint, _service.ChangingMode ? "Changing video mode…"
                 : !_service.Connected || _state is null ? ""
-                : modes.Length == 0 ? "Update the iPhone app to choose a video mode."
-                : "Changing the mode restarts the webcam. Apps using it may need to reopen it.");
+                : modes.Length == 0 ? "Update the iPhone app to choose a video mode." : "");
         }
         finally { _updatingModes = false; }
     }
@@ -406,17 +406,12 @@ public sealed partial class MainWindow : Window
         var enabled = _service.Connected && _service.Connection.SupportsBitrateControl && !_service.ChangingMode && !_switching;
         Quality.IsEnabled = CustomBitrate.IsEnabled = enabled;
         CustomBitrate.Visibility = Quality.SelectedItem is VideoQuality.Custom ? Visibility.Visible : Visibility.Collapsed;
-        var mode = VideoMode.Parse(_service.Connection.CaptureResolution, _service.Connection.CaptureFrameRate) ?? VideoMode.Default;
         ApplyQuality.IsEnabled = enabled && Quality.SelectedItem is VideoQuality &&
             (Quality.SelectedItem is not VideoQuality.Custom || double.IsFinite(CustomBitrate.Value) && CustomBitrate.Value is >= 1 and <= 50);
         if (!_service.Connected) { SetHint(QualityHint, ""); return; }
         if (!_service.Connection.SupportsBitrateControl) { SetHint(QualityHint, "Update the iPhone app to change video quality."); return; }
-        if (!enabled) { SetHint(QualityHint, _service.ChangingMode ? "Applying video settings…" : ""); return; }
-        if (!ApplyQuality.IsEnabled) { SetHint(QualityHint, "Enter a custom bitrate from 1 to 50 Mbps."); return; }
-        double selected = VideoBitrate.Resolve(mode, (VideoQuality)Quality.SelectedItem, CustomBitrate.Value) / 1_000_000.0;
-        double active = _service.AppliedBitrate / 1_000_000.0;
-        SetHint(QualityHint, active <= 0 || Math.Abs(selected - active) < 0.05 ? $"Bitrate: {selected:F1} Mbps"
-            : $"{selected:F1} Mbps selected, {active:F1} Mbps now. Applying restarts the video briefly.");
+        if (!enabled) { SetHint(QualityHint, ""); return; }
+        SetHint(QualityHint, ApplyQuality.IsEnabled ? "" : "Enter a custom bitrate from 1 to 50 Mbps.");
     }
     private async void OnApplyQuality(object sender, RoutedEventArgs args)
     {
@@ -448,7 +443,7 @@ public sealed partial class MainWindow : Window
         if (!visible)
         {
             Waiting.Text = !_service.Connected ? "Connect your iPhone over USB or Wi-Fi" : !_service.Streaming ? "Video off"
-                : _service.PreviewFps == 0 ? "Preview off. The webcam is still running." : "Waiting for video";
+                : _service.PreviewFps == 0 ? "Preview off" : "Waiting for video";
             Waiting.Visibility = airRequested ? Visibility.Collapsed : Visibility.Visible;
         }
     }
@@ -482,9 +477,12 @@ public sealed partial class MainWindow : Window
     private async void onSliderEnabled(object sender, RoutedEventArgs e)
     {
         if (!_ready || _updating || AppSettings.Isolated) return;
-        App.Settings.SliderEnabled = SliderEnabled.IsOn;
-        App.Settings.Save();
-        try { if (SliderEnabled.IsOn) await _app.Slider.StartAsync(); else await _app.Slider.StopAsync(); }
+        try
+        {
+            App.Settings.SliderEnabled = SliderEnabled.IsOn;
+            App.Settings.Save();
+            if (SliderEnabled.IsOn) await _app.Slider.StartAsync(); else await _app.Slider.StopAsync();
+        }
         catch (Exception error) { SliderStatus.Text = error.Message; App.Log(error); }
     }
 
@@ -532,7 +530,7 @@ public sealed partial class MainWindow : Window
             _updating = true; SliderEnabled.IsOn = true; _updating = false;
             await _app.Slider.StartAsync();
             await SliderReceiver.ConnectUsbAsync(SliderAdb.Text.Trim(), serial, App.Settings.SliderPort);
-            SliderStatus.Text = "Ready · tap Connect on the tablet";
+            SliderStatus.Text = "Ready";
         }
         catch (Exception error) { SliderStatus.Text = error.Message; }
     }
@@ -562,8 +560,6 @@ public sealed partial class MainWindow : Window
     private void OnTorch(object sender, RoutedEventArgs e) => Queue("torch_on", Torch.IsOn ? 1 : 0);
     private void OnTorchLevel(object sender, RangeBaseValueChangedEventArgs e)
     {
-        // Keep Slider.Header stable while WinUI handles thumb and tooltip events.
-        if (TorchValue is not null) TorchValue.Text = $"{e.NewValue:P0}";
         Queue("torch_level", e.NewValue);
     }
     internal void ToggleTorch() { if (_state?.TorchAvailable == true && _service.Streaming) Queue("torch_on", _state.TorchOn ? 0 : 1); }
@@ -571,7 +567,7 @@ public sealed partial class MainWindow : Window
     private void Queue(string key, double value)
     {
         if (!_ready || _updating || _state is null || !_service.Connected || !double.IsFinite(value)) return;
-        _pending[key] = value; ControlStatus.Text = "Applying on iPhone…";
+        _pending[key] = value; ControlStatus.Text = "";
     }
     private async Task FlushCommands()
     {
@@ -581,12 +577,12 @@ public sealed partial class MainWindow : Window
             drawAirOverlay();
         }
         if (_switching && Stopwatch.GetElapsedTime(_lastSent).TotalSeconds > 5)
-        { _switching = false; ControlStatus.Text = "Camera switch not confirmed. Refreshing controls…"; await Invoke(() => _service.Connection.RequestCameraStateAsync()); }
+        { _switching = false; ControlStatus.Text = "Camera switch not confirmed."; await Invoke(() => _service.Connection.RequestCameraStateAsync()); }
         if (_sending || !_service.Connected || _state is null) return;
         if (_pending.Count == 0)
         {
             if (_requestId > _confirmedId && _timedOutId != _requestId && Stopwatch.GetElapsedTime(_lastSent).TotalSeconds > 5)
-            { _timedOutId = _requestId; ControlStatus.Text = "Phone did not confirm the change. Reconnecting may help."; }
+            { _timedOutId = _requestId; ControlStatus.Text = "Phone did not confirm the change."; }
             return;
         }
         var request = new CameraSettings { RequestId = ++_requestId, CameraId = _state.CameraId, Values = new(_pending) };

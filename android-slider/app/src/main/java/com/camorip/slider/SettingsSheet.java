@@ -37,12 +37,10 @@ final class SettingsSheet {
         LinearLayout root = new LinearLayout(activity); root.setOrientation(LinearLayout.VERTICAL);
         TabLayout tabs = new TabLayout(activity); tabs.setTabMode(TabLayout.MODE_SCROLLABLE); root.addView(tabs);
         LinearLayout connection = page("Connection", root, tabs);
-        label(connection, "Connect USB from CamoRip’s Android slider page. For wireless, select the same network mode and port on both devices.");
         choice(connection, "Connection", "mode", new String[] {"USB", "TCP", "UDP"}, new String[] {"usb", "tcp", "udp"}, "usb");
         input(connection, "PC address", "host", "192.168.1.2", false);
         number(connection, "Port", "port", 52468);
         range(connection, "Heartbeat rate", "frequency", 240, 50, 1000, " Hz");
-        label(connection, "Touch changes send immediately. Heartbeats only repeat unchanged input.");
         toggle(connection, "Connect on launch", "autoConnect", false);
         LinearLayout slider = page("Slider", root, tabs);
         choice(slider, "Sensor layout", "columns", new String[] {"32 columns", "16 columns × 2 rows"}, new String[] {"32", "16"}, "32");
@@ -75,12 +73,11 @@ final class SettingsSheet {
         action(appearance, "Export settings", () -> { dialog.dismiss(); activity.pick(12, "application/json"); });
         LinearLayout controls = page("Controls", root, tabs);
         input(controls, "Card access code", "card", "", true);
-        label(controls, "20 digits. Stored on this device and excluded from exported settings.");
         action(controls, "Insert card", activity::card); action(controls, "Insert coin", activity::coin);
         hold(controls, "Service", false); hold(controls, "Test", true);
         LinearLayout about = page("About", root, tabs);
         TextView name = label(about, "CamoRip Slider"); name.setTextSize(28);
-        label(about, "0.2.0 · Tsk"); label(about, "AIR stays on CamoRip. Display refresh rate follows your tablet’s setting.");
+        label(about, "0.2.0 · Tsk");
         action(about, "Source code", () -> activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Tskk-dev/CamoRip/tree/feature/android-slider"))));
         action(about, "Support on Ko-fi", () -> activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://ko-fi.com/tskkkdev"))));
         action(about, "Reset settings", () -> new MaterialAlertDialogBuilder(activity).setTitle(text("Reset settings"))

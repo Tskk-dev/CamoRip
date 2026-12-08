@@ -78,7 +78,7 @@ internal sealed class StreamingService : IAsyncDisposable
             App.Log("INFO", $"Decoder backend: {status}");
             Ui(() => SetStatus("DecoderStatus", status.StartsWith("D3D11 hardware confirmed")
                 ? "Video decoding: GPU accelerated"
-                : status.StartsWith("software") ? "Video decoding: CPU fallback (see diagnostic logs)"
+                : status.StartsWith("software") ? "Video decoding: CPU fallback"
                 : "Video decoding: starting GPU decoder"));
         };
         _decoder.FrameDecoded += (_, frame) =>
@@ -193,10 +193,10 @@ internal sealed class StreamingService : IAsyncDisposable
         _ => "",
     };
 
-    // What apps receive comes first; the iPhone's capture mode only matters when it differs.
+    // Shown only when the webcam is not delivering the mode picked above.
     private static string VideoStatusText(VideoMode capture, VideoMode? webcam) =>
         webcam is null ? $"Webcam unavailable · iPhone: {capture}"
-        : webcam == capture ? $"Webcam: {webcam}"
+        : webcam == capture ? ""
         : $"Webcam: {webcam} · iPhone: {capture}";
 
     private long _lastKeyframeRequestTicks;
@@ -417,6 +417,8 @@ internal sealed class StreamingService : IAsyncDisposable
         var message = $"Pipeline fps: {_connection.ActiveTransport} {receivedFps:F1} · decoded {decodedFps:F1} · virtual camera {cameraFps:F1} · preview {previewFps:F1} · queue drops {drops}";
         Ui(() =>
         {
+            // Queued before video stopped: don't put the last numbers back.
+            if (!_streaming) return;
             SetStatus("PerformanceStatus", $"{cameraFps:F0} fps · {TransportName(_connection.ActiveTransport)} · {Volatile.Read(ref _decodedWidth)} × {Volatile.Read(ref _decodedHeight)}");
             SetStatus("PerformanceDetails", message);
         });
