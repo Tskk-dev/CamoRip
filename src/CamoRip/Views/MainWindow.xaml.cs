@@ -99,8 +99,8 @@ public sealed partial class MainWindow : Window
             airSettings = settings;
             if (recalibrate) { airMask = 0; airUpdateTicks = 0; }
             drawAirOverlay();
-            AirStatus.Text = !airRequested ? "AIR off" : recalibrate ? "Calibrating."
-                : settings.Preview ? "AIR on · preview on" : "AIR on · preview off";
+            airModeStatus = !airRequested ? "AIR off" : settings.Preview ? "AIR on · preview on" : "AIR on · preview off";
+            ShowAirStatus();
         }
         catch (Exception ex)
         {
@@ -111,10 +111,15 @@ public sealed partial class MainWindow : Window
             _updating = true;
             AirEnabled.IsOn = false;
             _updating = false;
-            AirStatus.Text = ex.Message;
+            airModeStatus = ex.Message; ShowAirStatus();
             drawAirOverlay();
         }
     }
+    // The mode line ("AIR on · preview off") stays up; the game link only replaces it while
+    // something is wrong (no game running, input paused).
+    private string airModeStatus = "AIR off", airLinkStatus = "";
+    private void ShowAirStatus() => AirStatus.Text =
+        airRequested && airLinkStatus is "Waiting for game" or "Input paused" ? airLinkStatus : airModeStatus;
     private bool _pairingOpen;
     private async void OnWirelessPairing(object sender, RoutedEventArgs e)
     {
@@ -251,11 +256,14 @@ public sealed partial class MainWindow : Window
             AirCaptureRate.Text = $"Capturing at {stats.ActualFps:F1} fps";
             AirCaptureRate.Visibility = stats.Active ? Visibility.Visible : Visibility.Collapsed;
         });
-        airBridge.StatusChanged += (_, status) => App.Ui(() => AirStatus.Text = status);
+        airBridge.StatusChanged += (_, status) => App.Ui(() => { airLinkStatus = status; ShowAirStatus(); });
         _service.Connection.AirStateReceived += (_, state) =>
         {
             airBridge.SetEnabled(airRequested && state.Enabled);
             if (airRequested && state.Enabled) airBridge.Update(state.Mask);
+            // AIR may have been turned off on the UI thread while this ran; its SetEnabled(false)
+            // could have landed before the calls above, so check again.
+            if (!airRequested) airBridge.SetEnabled(false);
             App.Ui(() =>
             {
                 bool changed = airMask != (state.Enabled ? state.Mask : 0) || airUpdateTicks == 0;
@@ -278,7 +286,7 @@ public sealed partial class MainWindow : Window
                 _updating = true;
                 AirEnabled.IsOn = false;
                 _updating = false;
-                AirStatus.Text = "Disconnected.";
+                airModeStatus = "Disconnected."; ShowAirStatus();
             }
             ControlStatus.Text = state == TransportState.Connected && !_service.Connection.SupportsCameraSettings
                 ? "Update the iPhone app to use camera controls." : "";
@@ -469,9 +477,12 @@ public sealed partial class MainWindow : Window
     private async void onSliderEnabled(object sender, RoutedEventArgs e)
     {
         if (!_ready || _updating || AppSettings.Isolated) return;
-        App.Settings.SliderEnabled = SliderEnabled.IsOn;
-        App.Settings.Save();
-        try { if (SliderEnabled.IsOn) await _app.Slider.StartAsync(); else await _app.Slider.StopAsync(); }
+        try
+        {
+            App.Settings.SliderEnabled = SliderEnabled.IsOn;
+            App.Settings.Save();
+            if (SliderEnabled.IsOn) await _app.Slider.StartAsync(); else await _app.Slider.StopAsync();
+        }
         catch (Exception error) { SliderStatus.Text = error.Message; App.Log(error); }
     }
 
